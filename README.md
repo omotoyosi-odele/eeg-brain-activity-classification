@@ -2,14 +2,17 @@
 
 How much information disappears when a panel of experts is reduced to a single label? A unanimous seizure vote and a narrow seizure majority can produce the same class label. This project keeps the vote distribution across six EEG patterns and explores how a CNN–BiLSTM can learn from it.
 
-**Current scope** · The first notebook audits annotations and creates patient-disjoint splits. The second notebook tests offset-aware preprocessing on a single recording. The third notebook trains EfficientNet-B0 with a bidirectional LSTM. Final evaluation is pending. [Historical results](results/README.md) come from the original experiments.
+**Current scope** · The first notebook audits annotations and creates patient-disjoint splits. The second notebook tests offset-aware preprocessing on a single recording. The third notebook trains EfficientNet-B0 with a bidirectional LSTM. The fourth compares window-level and patient-balanced metrics. Full retraining and evaluation are pending. [Historical results](results/README.md) come from the original experiments.
+
+## Why alignment matters
+
+The original preprocessing used a single centre crop for every label attached to a recording. In the training metadata, 835 spectrogram IDs span multiple consensus classes. On one audited recording, switching from that crop to offset-specific ten-minute contexts produced nine distinct tensors from nine annotations. The earliest and latest windows still share 560 seconds. A controlled comparison is needed to measure the impact on generalization.
 
 ## Run the data audit
 
 1. Obtain the [HMS competition data](https://www.kaggle.com/competitions/hms-harmful-brain-activity-classification/data) and place the original training metadata or the saved training partition at `data/train.csv`. For the saved split, place labelled `val.csv` and `test.csv` alongside `train.csv` in `data/`. Spectrogram files are unnecessary for this step.
 2. In a Python 3.11 environment, run `python -m pip install -r requirements.txt` and `python -m jupyter lab` from the repository root.
 3. Run [01 · Data exploration](01_data_exploration.ipynb). It preserves existing folds or builds them from unsplit metadata. It writes local manifests for the supplied partitions under `artifacts/splits/` and compares consensus counts, raw votes and normalized vote mass on the training partition.
-
 4. For [02 · Preprocessing](02_preprocessing.ipynb), place the selected training Parquet file in `data/train_spectrograms/`. The notebook defaults to the first training row and saves local tensors under `artifacts/cache/v1/`.
 
 ## Train in Colab
@@ -19,6 +22,18 @@ How much information disappears when a panel of experts is reduced to a single l
 - **Check** runs one optimizer step. Select the saved training CSV and the first example file, `353733.parquet`, together. This CPU check passed locally with random initialization.
 - **Full** uses a GPU and pretrained weights. Place `train.csv`, `val.csv` and their spectrogram folders under `MyDrive/HMS/`. Leave the test partition out. Allow about 12 GiB of local cache space plus room for dependencies. Rerun with the same settings to resume from a completed epoch.
 - The initial objective is unweighted KL. Compare consensus cross-entropy and inverse-mass soft cross-entropy using separate runs. Checkpoints and epoch metrics are written under `MyDrive/HMS/runs/`. No full retraining results are available yet.
+
+### Drive paths and the local cache
+
+Set `DRIVE_FOLDER` to the folder containing the saved CSVs relative to My Drive. The default is `HMS`. Leave `SPECTROGRAM_FOLDER` empty to search under that folder, including nested directories and ZIP archives. If the recordings are elsewhere, enter their common folder relative to My Drive. Use original numeric Parquet filenames. Preprocessed NumPy arrays cannot restore omitted offsets.
+
+The original training and validation partitions together require 9,984 spectrogram IDs on a fresh run. The notebook reports missing or ambiguous files before allocating the full cache. Colab stores the aligned tensors in `/content/eeg-cache` for the current runtime. Checkpoints persist in the chosen Drive folder under `runs/<run>/<objective>/`. Rebuild the cache after changing the source data.
+
+## Evaluate a checkpoint
+
+[Open Notebook 04 in Colab](https://colab.research.google.com/github/omotoyosi-odele/eeg-brain-activity-classification/blob/main/04_evaluation.ipynb). Match the training folder, run name and objective. The notebook verifies the training and validation metadata against the checkpoint before loading model weights. Compare validation KL, macro F1 and confusion matrices across runs. Once the model is selected, supply the labelled test partition and change `SPLIT` to `test` for the final evaluation.
+
+The evaluation folder contains aggregate metrics, per-class scores and confusion matrices for both weighting schemes. Patient balancing gives each window weight 1 divided by the number of windows for that patient. No individual IDs are exported in the reports.
 
 ## What the split revealed
 
@@ -30,7 +45,7 @@ The [partition audit](01_data_exploration.ipynb) found no shared patient or reco
 |---|---|---|
 | [02 · Preprocessing](02_preprocessing.ipynb) | How can overlapping windows be cached without losing alignment with their labels? | Verified on one file |
 | [03 · Model training](03_model_training.ipynb) | How should the model learn from disagreement between annotators? | Single-batch check passed |
-| [04 · Evaluation](04_evaluation.ipynb) | Which classes benefit from weighting, and which suffer? | Design |
+| [04 · Evaluation](04_evaluation.ipynb) | Which classes benefit from weighting, and which suffer? | Pipeline tested on a small fixture |
 
 ## Project history
 
