@@ -38,8 +38,6 @@ Holding each validation class recall fixed and weighting by test class proportio
 - **LRDA** was predicted as GRDA 550 times, more often than the 475 correct LRDA predictions. This error also appeared in validation.
 - **Seizure** had the highest F1 under both weighting schemes, but the classifier missed 677 of 1,911 consensus seizure windows. These are retrospective window-level results, with overlapping contexts. They do not establish clinical suitability.
 
-## Validation comparison
-
 ## Checkpoint selection
 
 Both runs reached their minimum unweighted validation KL at epoch 4 and stopped at epoch 7. The CNN was unfrozen and the optimizer restarted at a lower learning rate for epoch 4. Training KL kept falling afterward while validation KL remained above its minimum. The simultaneous changes prevent isolating the effect of unfreezing.

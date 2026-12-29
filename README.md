@@ -2,7 +2,15 @@
 
 **How well does a classifier generalize to new patients when experts disagree?** I trained a PyTorch model on EEG spectrograms from the [HMS dataset](https://www.kaggle.com/competitions/hms-harmful-brain-activity-classification/data). Experts disagreed on **51.76% of training windows**, so I kept all six vote proportions as training targets. A narrow majority and a unanimous vote for seizure carry different information.
 
-The selected model achieved **0.499 macro F1 on 193 unseen patients** when each window counted equally. Giving each patient equal total weight reduced macro F1 to **0.457**. The largest change was for LPD, where one patient contributed 75.7% of test windows in that class.
+**Held-out performance across 193 unseen patients** · The CNN–BiLSTM achieved 50.37% accuracy and 0.499 macro F1 across 10,680 windows. The strongest constant prediction reached 21.06% accuracy and 0.058 macro F1.
+
+| Prediction rule | Window accuracy | Macro F1 |
+|---|---:|---:|
+| Always seizure · most frequent training class | 17.89% | 0.051 |
+| Always GRDA · most frequent test class, identified in hindsight | 21.06% | 0.058 |
+| **EfficientNet-B0 + bidirectional LSTM** | **50.37%** | **0.499** |
+
+The training majority is the baseline available before evaluation. The GRDA row gives the best accuracy any single constant class could achieve on this split. Giving each patient equal total weight reduced model macro F1 to **0.457**.
 
 [Study results](results/README.md) · [Data audit](01_data_exploration.ipynb) · [Preprocessing](02_preprocessing.ipynb) · [Training](03_model_training.ipynb) · [Evaluation](04_evaluation.ipynb)
 
@@ -64,7 +72,9 @@ Only the selected checkpoint was evaluated on the held-out set of 10,680 windows
 
 - The results cover one split and one run per training objective. Repeated patient-grouped validation and patient-level bootstrap intervals would help quantify uncertainty.
 - The alignment check establishes that different offsets produce distinct inputs. A controlled comparison against centre cropping is needed to measure any performance gain.
-- The model missed 677 of 1,911 consensus seizure windows. This retrospective experiment does not establish clinical suitability. A follow-up could examine whether retaining regional features longer improves LRDA discrimination.
+- The model missed 677 of 1,911 consensus seizure windows. This retrospective experiment does not establish clinical suitability. A follow-up could test whether preserving spatial information improves LRDA discrimination.
+
+**Proposed validation experiment** · The encoder averages the four feature-map rows before the LSTM. This may blur differences between lateralized and generalized activity. A row can mix information from multiple input regions, so the four rows cannot be assumed to correspond to four anatomical regions. Compare mean pooling with `features.flatten(1, 2).transpose(1, 2)`, which keeps eight time steps and increases the LSTM input from 320 to 1,280 features. Include a projected 320-feature variant to check sensitivity to model capacity. Track LRDA recall, LRDA-to-GRDA errors, macro F1 and KL on validation only. This experiment has not been run.
 
 [Detailed results and historical comparison](results/README.md) · [Rebuild the figures](results/compare.py)
 
