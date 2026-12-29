@@ -6,9 +6,9 @@ How much information disappears when a panel of experts is reduced to a single l
 
 ## Run the data audit
 
-1. Obtain the [HMS competition data](https://www.kaggle.com/competitions/hms-harmful-brain-activity-classification/data) and place the original training metadata at `data/train.csv`. Spectrogram files are unnecessary for this step.
+1. Obtain the [HMS competition data](https://www.kaggle.com/competitions/hms-harmful-brain-activity-classification/data) and place the original training metadata or the saved training partition at `data/train.csv`. Spectrogram files are unnecessary for this step.
 2. In a Python 3.11 environment, run `python -m pip install -r requirements.txt` and `python -m jupyter lab` from the repository root.
-3. Run [01 · Data exploration](01_data_exploration.ipynb). It writes local split manifests under `artifacts/splits/` and compares consensus counts, raw votes and normalized vote mass on the training partition.
+3. Run [01 · Data exploration](01_data_exploration.ipynb). It preserves existing folds or builds them from unsplit metadata. It writes local manifests for the supplied partitions under `artifacts/splits/` and compares consensus counts, raw votes and normalized vote mass on the training partition.
 
 ## Modelling approach
 
