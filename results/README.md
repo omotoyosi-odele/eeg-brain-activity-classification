@@ -1,4 +1,44 @@
-# Validation results
+# EEG model evaluation
+
+## Held-out evaluation
+
+The unweighted KL model from epoch 4 was selected using validation KL before test inference. The test set consists of 10,680 windows from 193 patients with no patient overlap with training or validation. Only this checkpoint was evaluated on test.
+
+| Weighting | Split | KL ↓ | Accuracy | Macro F1 |
+|---|---|---:|---:|---:|
+| Window | Validation | 0.8522 | 64.73% | 0.5744 |
+| Window | Test | 0.9401 | 50.37% | 0.4987 |
+| Equal patient | Validation | 0.9769 | 60.07% | 0.5144 |
+| Equal patient | Test | 0.9502 | 56.02% | 0.4568 |
+
+KL compares predicted distributions with vote proportions. Accuracy and macro F1 use the highest-probability class and expert consensus. Each patient contributes equal total weight to the patient-balanced confusion matrix. Metrics are computed after pooling those counts.
+
+### How much did the class mix matter?
+
+GPD represented 28.60% of validation windows and 4.84% of test windows. LRDA rose from 7.36% to 18.89%. The model had substantially higher validation recall for GPD than LRDA.
+
+Holding each validation class recall fixed and weighting by test class proportions gives **54.86%** accuracy. In this order of comparison, the class mix accounts arithmetically for 9.87 percentage points of the 14.36-point gap. Changes in class-specific recall account for the remaining 4.50 points, subject to rounding. This is a descriptive decomposition. Changing the reference split changes the allocation, and neither component identifies a cause.
+
+![Validation and test F1 for each class under both evaluation schemes](held-out-f1.png)
+
+| Test consensus | Windows | Precision | Recall | F1 | Patient-balanced F1 |
+|---|---:|---:|---:|---:|---:|
+| Seizure | 1,911 | 0.743 | 0.646 | 0.691 | 0.704 |
+| LPD | 1,901 | 0.589 | 0.522 | 0.553 | 0.263 |
+| GPD | 517 | 0.446 | 0.509 | 0.475 | 0.412 |
+| LRDA | 2,017 | 0.357 | 0.235 | 0.284 | 0.232 |
+| GRDA | 2,249 | 0.536 | 0.638 | 0.583 | 0.641 |
+| Other | 2,085 | 0.358 | 0.470 | 0.406 | 0.488 |
+
+### Error analysis
+
+![Test confusion matrices normalized within each consensus class](held-out-confusion.png)
+
+- **LPD** had the largest change when balancing patients. One patient contributed 1,439 of 1,901 LPD windows. The class share fell from 17.80% to 2.99% after balancing. Both precision and recall declined. Aggregate reports cannot isolate that patient's individual performance.
+- **LRDA** was predicted as GRDA 550 times, more often than the 475 correct LRDA predictions. This error also appeared in validation.
+- **Seizure** had the highest F1 under both weighting schemes, but the classifier missed 677 of 1,911 consensus seizure windows. These are retrospective window-level results, with overlapping contexts. They do not establish clinical suitability.
+
+## Validation comparison
 
 ## Checkpoint selection
 
@@ -33,7 +73,7 @@ For the KL model, GPD precision fell from 83.82% to 42.97% and recall from 77.35
 
 ## Reproduce the figures
 
-Run `python results/compare.py` from the repository root after installing the project requirements. The script reads [aggregate Colab exports](validation/), verifies precision, recall, F1 and accuracy from all four confusion matrices, and checks window-level metrics against the checkpoint histories. The KL values come from the exported probability-based evaluation. Class counts alone cannot reproduce them.
+Run `python results/compare.py` from the repository root after installing the project requirements. The script reads [validation exports](validation/) and [test exports](test/), verifies precision, recall, F1 and accuracy from all six confusion matrices, and checks window-level metrics against the checkpoint histories. The KL values come from the exported probability-based evaluation. Class counts alone cannot reproduce them.
 
 ## Historical comparison
 

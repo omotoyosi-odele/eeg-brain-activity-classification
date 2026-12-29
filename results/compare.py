@@ -1,9 +1,9 @@
-"""Check the aggregate validation exports and rebuild all three figures."""
+"""Verify aggregate validation and test exports and rebuild the figures."""
 from pathlib import Path
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
-from matplotlib.lines import Line2D
+
 
 root = Path(__file__).resolve().parent
 data = root / 'validation'
@@ -94,3 +94,61 @@ for ax,m,title in zip(axes,models,names):
     ax.set_yticks(range(6),classes)
     ax.set_title(title,weight='bold',loc='left',pad=10)
 finish('confusion')
+
+# Evaluate the locked checkpoint on the held-out split.
+test = root / 'test'
+summary = pd.read_csv(test/'summary.csv', index_col='unit')
+assert set(summary.index) == set(units)
+assert summary.epoch.eq(4).all() and summary.objective.eq('kl').all() and summary.split.eq('test').all()
+for unit in units:
+    cm = pd.read_csv(test/f'{unit}-confusion.csv',index_col=0).loc[keys, keys].to_numpy()
+    report = pd.read_csv(test/f'{unit}-classes.csv',index_col=0).loc[keys]
+    assert np.isclose(cm.sum(), 10680 if unit=='window' else 193)
+    support = cm.sum(1)
+    precision = cm.diagonal()/cm.sum(0)
+    recall = cm.diagonal()/support
+    scores = 2*cm.diagonal()/(support + cm.sum(0))
+    np.testing.assert_allclose(report, np.column_stack([precision,recall,scores,support]))
+    np.testing.assert_allclose(summary.loc[unit,['accuracy','macro_f1']].astype(float),
+                               [cm.trace()/cm.sum(),scores.mean()])
+    f1['test',unit] = scores
+    matrices['test',unit] = cm
+    print(unit, summary.loc[unit,'kl'], cm.trace()/cm.sum(), scores.mean())
+
+fig,axes=panels('How well did the selected model generalize?',
+    'Class F1 for the epoch 4 KL model   /   194 validation patients and 193 held-out patients',5.9)
+for ax,u,title in zip(axes,units,['Equal weight per window','Equal total weight per patient']):
+    for i,(m,label,color) in enumerate(zip(['kl','test'],['Validation','Test'],['#72869D','#6C388B'])):
+        bars=ax.barh(np.arange(6)+(i-.5)*.36,f1[m,u],.315,color=color,label=label)
+        ax.bar_label(bars,fmt='%.3f',padding=5,fontsize=9)
+    ax.set_yticks(range(6),classes)
+    ax.set(xlim=(0,1),xticks=np.arange(0,1.1,.2),ylim=(5.6,-.6))
+    ax.set_title(title,loc='left',weight='bold',pad=10)
+    ax.set_axisbelow(True)
+    ax.grid(axis='x',color='#E3E9ED')
+fig.legend(*axes[0].get_legend_handles_labels(),ncol=2,loc='lower center',frameon=False)
+finish('held-out-f1')
+
+fig,axes=panels('Which patterns were confused on the test split?',
+    'Rows show expert consensus. Each cell gives the percentage assigned to the column class.',6.7)
+for ax,u,title in zip(axes,units,['Equal weight per window','Equal total weight per patient']):
+    cm=matrices['test',u]
+    pct=100*cm/cm.sum(1,keepdims=True)
+    ax.imshow(pct,cmap='Purples',vmin=0,vmax=100)
+    for a,b in np.ndindex(pct.shape):
+        v=pct[a,b]
+        ax.text(b,a,f'{v:.1f}',ha='center',va='center',color='white' if v>=56 else ink,
+                weight='bold' if a==b else 'normal')
+    ax.set_xticks(range(6),classes,rotation=30,ha='right')
+    ax.set_yticks(range(6),classes)
+    ax.set_title(title,weight='bold',loc='left',pad=10)
+finish('held-out-confusion')
+
+# Descriptive standardization. Keep validation recalls fixed and vary class proportions.
+v = matrices['kl', 'window']
+t = matrices['test', 'window']
+val_recall = v.diagonal()/v.sum(1)
+standardized = np.average(val_recall, weights=t.sum(1))
+print('Validation accuracy at test class proportions', standardized)
+print('Percentage point changes for class mix and within-class recall',
+      100*(standardized-v.trace()/v.sum()), 100*(t.trace()/t.sum()-standardized))

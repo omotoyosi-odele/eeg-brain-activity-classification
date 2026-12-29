@@ -2,11 +2,25 @@
 
 How much information disappears when a panel of experts is reduced to a single label? A unanimous seizure vote and a narrow seizure majority can produce the same class label. This project keeps the vote distribution across six EEG patterns and explores how a CNN–BiLSTM can learn from it.
 
+## Held-out results
+
+The selected EfficientNet-B0 and bidirectional LSTM classified **5,379 of 10,680 windows correctly** across 193 unseen patients. Macro F1 fell from 0.5744 on validation to 0.4987 on test.
+
+| Test metric | Equal weight per window | Equal total weight per patient |
+|---|---:|---:|
+| KL divergence ↓ | 0.9401 | 0.9502 |
+| Accuracy | 50.37% | 56.02% |
+| Macro F1 | 0.4987 | 0.4568 |
+
+![Validation versus held-out test F1 for each class, by window and by patient weighting](results/held-out-f1.png)
+
+**Why did accuracy fall?** Applying test class proportions to the validation recalls moves accuracy from 64.73% to 54.86%. The observed test accuracy was 50.37%. This [breakdown and error analysis](results/README.md#held-out-evaluation) shows how the mix of patterns affects the headline score. One patient contributed 75.7% of the test LPD windows.
+
 ## Does weighting improve agreement with experts?
 
 I trained an EfficientNet-B0 with a two-layer bidirectional LSTM on 85,440 spectrogram windows. Both runs learned from six-class expert vote distributions. The baseline minimizes KL divergence. The second run uses soft cross-entropy with inverse class weights derived from the summed training vote proportions.
 
-**I selected the unweighted KL checkpoint at epoch 4** for held-out evaluation. It gave the lowest validation KL, the primary criterion for matching the expert distributions. Both runs used the same patient-disjoint split. Test performance is pending.
+**I selected the unweighted KL checkpoint at epoch 4** for held-out evaluation. It gave the lowest validation KL, the primary criterion for matching the expert distributions. Both runs used the same patient-disjoint split. Only the selected checkpoint was evaluated on test.
 
 | Validation weighting | Training objective | KL ↓ | Macro F1 ↑ | Accuracy |
 |---|---|---:|---:|---:|
@@ -62,7 +76,7 @@ The [partition audit](01_data_exploration.ipynb) found no shared patient or reco
 |---|---|---|
 | [02 · Preprocessing](02_preprocessing.ipynb) | How can overlapping windows be cached without losing alignment with their labels? | Applied to training and validation |
 | [03 · Model training](03_model_training.ipynb) | How should the model learn from disagreement between annotators? | Two runs completed |
-| [04 · Evaluation](04_evaluation.ipynb) | Which classes benefit from weighting, and which suffer? | Validation complete |
+| [04 · Evaluation](04_evaluation.ipynb) | Which classes benefit from weighting, and which suffer? | Validation and held-out evaluation complete |
 
 ## Project history
 
