@@ -2,7 +2,7 @@
 
 How much information disappears when a panel of experts is reduced to a single label? A unanimous seizure vote and a narrow seizure majority can produce the same class label. This project keeps the vote distribution across six EEG patterns and explores how a CNN–BiLSTM can learn from it.
 
-**Current scope** · The first notebook audits annotations and creates patient-disjoint splits. The second notebook tests offset-aware preprocessing on a single recording. Training and evaluation are planned. [Historical results](results/README.md) come from the original experiments.
+**Current scope** · The first notebook audits annotations and creates patient-disjoint splits. The second notebook tests offset-aware preprocessing on a single recording. The third notebook trains EfficientNet-B0 with a bidirectional LSTM. Final evaluation is pending. [Historical results](results/README.md) come from the original experiments.
 
 ## Run the data audit
 
@@ -11,6 +11,14 @@ How much information disappears when a panel of experts is reduced to a single l
 3. Run [01 · Data exploration](01_data_exploration.ipynb). It preserves existing folds or builds them from unsplit metadata. It writes local manifests for the supplied partitions under `artifacts/splits/` and compares consensus counts, raw votes and normalized vote mass on the training partition.
 
 4. For [02 · Preprocessing](02_preprocessing.ipynb), place the selected training Parquet file in `data/train_spectrograms/`. The notebook defaults to the first training row and saves local tensors under `artifacts/cache/v1/`.
+
+## Train in Colab
+
+[Open Notebook 03 in Colab](https://colab.research.google.com/github/omotoyosi-odele/eeg-brain-activity-classification/blob/main/03_model_training.ipynb). For private repositories, you can also download [the notebook](03_model_training.ipynb) and upload it in Colab.
+
+- **Check** runs one optimizer step. Select the saved training CSV and the first example file, `353733.parquet`, together. This CPU check passed locally with random initialization.
+- **Full** uses a GPU and pretrained weights. Place `train.csv`, `val.csv` and their spectrogram folders under `MyDrive/HMS/`. Leave the test partition out. Allow about 12 GiB of local cache space plus room for dependencies. Rerun with the same settings to resume from a completed epoch.
+- The initial objective is unweighted KL. Compare consensus cross-entropy and inverse-mass soft cross-entropy using separate runs. Checkpoints and epoch metrics are written under `MyDrive/HMS/runs/`. No full retraining results are available yet.
 
 ## What the split revealed
 
@@ -21,7 +29,7 @@ The [partition audit](01_data_exploration.ipynb) found no shared patient or reco
 | Stage | Question | Status |
 |---|---|---|
 | [02 · Preprocessing](02_preprocessing.ipynb) | How can overlapping windows be cached without losing alignment with their labels? | Verified on one file |
-| [03 · Model training](03_model_training.ipynb) | How should the model learn from disagreement between annotators? | Design |
+| [03 · Model training](03_model_training.ipynb) | How should the model learn from disagreement between annotators? | Single-batch check passed |
 | [04 · Evaluation](04_evaluation.ipynb) | Which classes benefit from weighting, and which suffer? | Design |
 
 ## Project history
