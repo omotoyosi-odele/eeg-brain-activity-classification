@@ -2,13 +2,15 @@
 
 How much information disappears when a panel of experts is reduced to a single label? A unanimous seizure vote and a narrow seizure majority can produce the same class label. This project keeps the vote distribution across six EEG patterns and explores how a CNN–BiLSTM can learn from it.
 
-**Current scope** · The first notebook audits annotations and creates patient-disjoint splits. The remaining notebooks outline the model and evaluation work. [Historical results](results/README.md) come from the original experiments.
+**Current scope** · The first notebook audits annotations and creates patient-disjoint splits. The second notebook tests offset-aware preprocessing on a single recording. Training and evaluation are planned. [Historical results](results/README.md) come from the original experiments.
 
 ## Run the data audit
 
 1. Obtain the [HMS competition data](https://www.kaggle.com/competitions/hms-harmful-brain-activity-classification/data) and place the original training metadata or the saved training partition at `data/train.csv`. For the saved split, place labelled `val.csv` and `test.csv` alongside `train.csv` in `data/`. Spectrogram files are unnecessary for this step.
 2. In a Python 3.11 environment, run `python -m pip install -r requirements.txt` and `python -m jupyter lab` from the repository root.
 3. Run [01 · Data exploration](01_data_exploration.ipynb). It preserves existing folds or builds them from unsplit metadata. It writes local manifests for the supplied partitions under `artifacts/splits/` and compares consensus counts, raw votes and normalized vote mass on the training partition.
+
+4. For [02 · Preprocessing](02_preprocessing.ipynb), place the selected training Parquet file in `data/train_spectrograms/`. The notebook defaults to the first training row and saves local tensors under `artifacts/cache/v1/`.
 
 ## What the split revealed
 
@@ -18,7 +20,7 @@ The [partition audit](01_data_exploration.ipynb) found no shared patient or reco
 
 | Stage | Question | Status |
 |---|---|---|
-| [02 · Preprocessing](02_preprocessing.ipynb) | How can overlapping windows be cached without losing alignment with their labels? | Design |
+| [02 · Preprocessing](02_preprocessing.ipynb) | How can overlapping windows be cached without losing alignment with their labels? | Verified on one file |
 | [03 · Model training](03_model_training.ipynb) | How should the model learn from disagreement between annotators? | Design |
 | [04 · Evaluation](04_evaluation.ipynb) | Which classes benefit from weighting, and which suffer? | Design |
 
