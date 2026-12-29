@@ -2,7 +2,24 @@
 
 How much information disappears when a panel of experts is reduced to a single label? A unanimous seizure vote and a narrow seizure majority can produce the same class label. This project keeps the vote distribution across six EEG patterns and explores how a CNN–BiLSTM can learn from it.
 
-**Current scope** · The first notebook audits annotations and creates patient-disjoint splits. The second notebook tests offset-aware preprocessing on a single recording. The third notebook trains EfficientNet-B0 with a bidirectional LSTM. The fourth compares window-level and patient-balanced metrics. Full retraining and evaluation are pending. [Historical results](results/README.md) come from the original experiments.
+## Does weighting improve agreement with experts?
+
+I trained an EfficientNet-B0 with a two-layer bidirectional LSTM on 85,440 spectrogram windows. Both runs learned from six-class expert vote distributions. The baseline minimizes KL divergence. The second run uses soft cross-entropy with inverse class weights derived from the summed training vote proportions.
+
+**I selected the unweighted KL checkpoint at epoch 4** for held-out evaluation. It gave the lowest validation KL, the primary criterion for matching the expert distributions. Both runs used the same patient-disjoint split. Test performance is pending.
+
+| Validation weighting | Training objective | KL ↓ | Macro F1 ↑ | Accuracy |
+|---|---|---:|---:|---:|
+| Per window | Unweighted KL | **0.8522** | **0.5744** | **64.73%** |
+| Per window | Weighted CE | 0.8875 | 0.5705 | 63.46% |
+| Equal patient weight | Unweighted KL | **0.9769** | **0.5144** | **60.07%** |
+| Equal patient weight | Weighted CE | 1.0736 | 0.5079 | 57.71% |
+
+![Per-class validation F1 at epoch four comparing both training objectives under window and patient weighting](results/class-f1.png)
+
+**The aggregate scores hide a trade-off.** Weighting raised LRDA recall from 12.34% to 24.94% but reduced LPD and Other F1. GPD was the strongest class by window-level F1. Giving each of the 194 validation patients equal total weight moved seizure into first place for both models.
+
+[Training curves, confusion matrices and reproducible validation analysis](results/README.md)
 
 ## Why alignment matters
 
@@ -21,7 +38,7 @@ The original preprocessing used a single centre crop for every label attached to
 
 - **Check** runs one optimizer step. Select the saved training CSV and the first example file, `353733.parquet`, together. This CPU check passed locally with random initialization.
 - **Full** uses a GPU and pretrained weights. Place `train.csv`, `val.csv` and their spectrogram folders under `MyDrive/HMS/`. Leave the test partition out. Allow about 12 GiB of local cache space plus room for dependencies. Rerun with the same settings to resume from a completed epoch.
-- The initial objective is unweighted KL. Compare consensus cross-entropy and inverse-mass soft cross-entropy using separate runs. Checkpoints and epoch metrics are written under `MyDrive/HMS/runs/`. No full retraining results are available yet.
+- The initial objective is unweighted KL. Compare consensus cross-entropy and inverse-mass soft cross-entropy using separate runs. Checkpoints and epoch metrics are written under `MyDrive/HMS/runs/`.
 
 ### Drive paths and the local cache
 
@@ -43,9 +60,9 @@ The [partition audit](01_data_exploration.ipynb) found no shared patient or reco
 
 | Stage | Question | Status |
 |---|---|---|
-| [02 · Preprocessing](02_preprocessing.ipynb) | How can overlapping windows be cached without losing alignment with their labels? | Verified on one file |
-| [03 · Model training](03_model_training.ipynb) | How should the model learn from disagreement between annotators? | Single-batch check passed |
-| [04 · Evaluation](04_evaluation.ipynb) | Which classes benefit from weighting, and which suffer? | Pipeline tested on a small fixture |
+| [02 · Preprocessing](02_preprocessing.ipynb) | How can overlapping windows be cached without losing alignment with their labels? | Applied to training and validation |
+| [03 · Model training](03_model_training.ipynb) | How should the model learn from disagreement between annotators? | Two runs completed |
+| [04 · Evaluation](04_evaluation.ipynb) | Which classes benefit from weighting, and which suffer? | Validation complete |
 
 ## Project history
 
