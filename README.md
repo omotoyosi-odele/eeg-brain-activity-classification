@@ -6,9 +6,13 @@ How much information disappears when a panel of experts is reduced to a single l
 
 ## Run the data audit
 
-1. Obtain the [HMS competition data](https://www.kaggle.com/competitions/hms-harmful-brain-activity-classification/data) and place the original training metadata or the saved training partition at `data/train.csv`. Spectrogram files are unnecessary for this step.
+1. Obtain the [HMS competition data](https://www.kaggle.com/competitions/hms-harmful-brain-activity-classification/data) and place the original training metadata or the saved training partition at `data/train.csv`. For the saved split, place labelled `val.csv` and `test.csv` alongside `train.csv` in `data/`. Spectrogram files are unnecessary for this step.
 2. In a Python 3.11 environment, run `python -m pip install -r requirements.txt` and `python -m jupyter lab` from the repository root.
 3. Run [01 · Data exploration](01_data_exploration.ipynb). It preserves existing folds or builds them from unsplit metadata. It writes local manifests for the supplied partitions under `artifacts/splits/` and compares consensus counts, raw votes and normalized vote mass on the training partition.
+
+## What the split revealed
+
+The [partition audit](01_data_exploration.ipynb) found no shared patient or recording IDs across 106,800 windows. One patient contributed 65% of validation GPD windows. That concentration motivates checking how well the classifier performs across patients alongside its overall window-level scores.
 
 ## Modelling approach
 
