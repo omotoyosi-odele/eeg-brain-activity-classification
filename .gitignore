@@ -1,0 +1,13 @@
+data/
+artifacts/
+*.parquet
+*.csv
+*.npy
+*.pt
+*.pth
+*.ckpt
+.ipynb_checkpoints/
+__pycache__/
+.venv/
+.env*
+.DS_Store
