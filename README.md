@@ -1,0 +1,25 @@
+# EEG brain activity classification
+
+How much information disappears when a panel of experts is reduced to a single label? A unanimous seizure vote and a narrow seizure majority can produce the same class label. This project keeps the vote distribution across six EEG patterns and explores how a CNN–BiLSTM can learn from it.
+
+**Current scope** · The first notebook audits annotations and creates patient-disjoint splits. The remaining notebooks outline the model and evaluation work. [Historical results](results/README.md) come from the original experiments.
+
+## Run the data audit
+
+1. Obtain the [HMS competition data](https://www.kaggle.com/competitions/hms-harmful-brain-activity-classification/data) and place the original training metadata at `data/train.csv`. Spectrogram files are unnecessary for this step.
+2. In a Python 3.11 environment, run `python -m pip install -r requirements.txt` and `python -m jupyter lab` from the repository root.
+3. Run [01 · Data exploration](01_data_exploration.ipynb). It writes local split manifests under `artifacts/splits/` and compares consensus counts, raw votes and normalized vote mass on the training partition.
+
+## Modelling approach
+
+| Stage | Question | Status |
+|---|---|---|
+| [02 · Preprocessing](02_preprocessing.ipynb) | How can overlapping windows be cached without losing alignment with their labels? | Design |
+| [03 · Model training](03_model_training.ipynb) | How should the model learn from disagreement between annotators? | Design |
+| [04 · Evaluation](04_evaluation.ipynb) | Which classes benefit from weighting, and which suffer? | Design |
+
+## Project history
+
+This independent reconstruction draws on a [collaborative EEG project](https://github.com/Shrunga7/Capstone_EEG_Harmful-Brain-Activity-classification). I led the project, developed the patient split, experimented with CNN–Transformer models and the initial CNN–LSTM, and reviewed modelling decisions.
+
+The [original experiments](https://github.com/Shrunga7/Capstone_EEG_Harmful-Brain-Activity-classification/tree/Hybrid_Models) include two Transformer variants, an initial LSTM and loss-function tuning. The reconstruction focuses on offline classification, where the complete input window is available for bidirectional processing. The dashboard and cloud deployment remain in the original project.
